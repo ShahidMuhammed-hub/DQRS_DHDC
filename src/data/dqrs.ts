@@ -5,7 +5,7 @@ export const SITE_INFO = {
   locationShort: "Manoor, Edappal, Kerala, India",
   universityAffiliation: "Darul Huda Islamic University, Chemmad",
   tagline: "QUR’AN • KNOWLEDGE • RESEARCH",
-  email: "qurandepartmentdhdc@gmail.com",
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "qurandepartmentdhdc@gmail.com",
   instagramHandle: "@deptquran_dhdc",
   instagramUrl: "https://www.instagram.com/deptquran_dhdc/",
   mapsUrl:
