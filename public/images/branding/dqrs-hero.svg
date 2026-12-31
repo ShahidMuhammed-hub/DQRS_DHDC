@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="820" viewBox="0 0 1800 820">
+<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#0a1021"/><stop offset=".55" stop-color="#182746"/><stop offset="1" stop-color="#080d1d"/></linearGradient><radialGradient id="r"><stop stop-color="#b48d2a" stop-opacity=".38"/><stop offset="1" stop-color="#b48d2a" stop-opacity="0"/></radialGradient></defs>
+<rect width="1800" height="820" fill="url(#g)"/><ellipse cx="1320" cy="430" rx="600" ry="420" fill="url(#r)"/>
+<g fill="none" stroke="#d9b64b" stroke-opacity=".2"><path d="M900 0V820M0 410H1800"/><circle cx="1320" cy="410" r="270"/><circle cx="1320" cy="410" r="220"/><path d="M1050 140L1590 680M1590 140L1050 680"/></g>
+<text x="120" y="250" fill="#e9b923" font-family="Arial" font-size="25" letter-spacing="8">DEPARTMENTAL ACADEMIC IDENTITY</text>
+<text x="120" y="360" fill="#f5f6fb" font-family="Arial" font-size="78" font-weight="700">Revelation.</text>
+<text x="120" y="455" fill="#f5f6fb" font-family="Arial" font-size="78" font-weight="700">Research.</text>
+<text x="120" y="550" fill="#e9b923" font-family="Arial" font-size="78" font-weight="700">Relevance.</text>
+<text x="122" y="625" fill="#c4ccda" font-family="Arial" font-size="23" letter-spacing="2">QUR’ANIC SCHOLARSHIP • CONTEMPORARY KNOWLEDGE</text>
+</svg>
