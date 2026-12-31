@@ -43,26 +43,26 @@ export function Header() {
           scrolled ? "h-0 opacity-0" : "h-9 opacity-100"
         }`}
       >
-        <div className="max-w-site mx-auto h-9 px-6 lg:px-8 flex items-center justify-between text-xs font-medium tracking-wide">
-          <div className="flex items-center gap-6">
+        <div className="max-w-site mx-auto h-9 px-5 lg:px-8 flex items-center justify-between gap-4 text-xs font-medium tracking-wide">
+          <div className="flex items-center gap-4 lg:gap-6 min-w-0">
             <a
               href={`mailto:${SITE_INFO.email}`}
-              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#f59e0b] transition-colors"
+              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#f59e0b] transition-colors whitespace-nowrap"
             >
-              <Mail className="w-3.5 h-3.5 text-[#f59e0b]" aria-hidden="true" />
+              <Mail className="w-3.5 h-3.5 text-[#f59e0b] shrink-0" aria-hidden="true" />
               <span>{SITE_INFO.email}</span>
             </a>
             <a
               href={SITE_INFO.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#f59e0b] transition-colors"
+              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#f59e0b] transition-colors whitespace-nowrap truncate"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#f59e0b]" aria-hidden="true" />
-              <span>DHDC, {SITE_INFO.locationShort}</span>
+              <MapPin className="w-3.5 h-3.5 text-[#f59e0b] shrink-0" aria-hidden="true" />
+              <span className="truncate">DHDC, {SITE_INFO.locationShort}</span>
             </a>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 shrink-0">
             <span className="hidden lg:inline text-[11px] uppercase tracking-[0.14em] text-slate-400">
               {SITE_INFO.tagline}
             </span>
@@ -71,35 +71,35 @@ export function Header() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Follow DQRS on Instagram"
-              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#f59e0b] transition-colors"
+              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#f59e0b] transition-colors whitespace-nowrap"
             >
-              <Instagram className="w-3.5 h-3.5" aria-hidden="true" />
+              <Instagram className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{SITE_INFO.instagramHandle}</span>
             </a>
           </div>
         </div>
       </div>
 
-      {/* ASAS Reference: 96px (h-24) Frosted-Glass Sticky Header, desktop nav active from 1024px (lg:) */}
-      <header className="sticky top-0 z-50 h-20 lg:h-24 bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-shadow">
-        <div className="max-w-site mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      {/* Frosted-Glass Sticky Header: 64px on mobile, 80px on tablet, 96px (h-24) on desktop */}
+      <header className="sticky top-0 z-50 h-16 sm:h-20 lg:h-24 bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-shadow">
+        <div className="max-w-site mx-auto h-full px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-4">
           <Link
             href="/"
             aria-label="DQRS Home — Department of Qur’an and Related Sciences"
-            className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] rounded-md"
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:shrink-0 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] rounded-md"
           >
             <img
-              src="/images/branding/dqrs-emblem.png"
+              src={SITE_INFO.emblem}
               alt="DQRS Emblem"
-              width={48}
-              height={48}
-              className="w-10 h-10 sm:w-11 sm:h-11 lg:w-12 lg:h-12 object-contain shrink-0"
+              width={552}
+              height={1475}
+              className="h-9 sm:h-11 lg:h-12 w-auto object-contain shrink-0"
             />
             <span className="min-w-0 flex flex-col">
-              <span className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0f1729] leading-none">
+              <span className="font-display text-base sm:text-xl font-extrabold tracking-tight text-[#0f1729] leading-none">
                 {SITE_INFO.shortName}
               </span>
-              <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.01em] text-slate-600 leading-tight mt-0.5 max-w-[200px] sm:max-w-none truncate">
+              <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.01em] text-slate-600 leading-[1.2] mt-0.5 break-words sm:whitespace-nowrap">
                 {SITE_INFO.fullName}
               </span>
             </span>
@@ -174,25 +174,25 @@ export function Header() {
             className="fixed inset-0 bg-[#030712]/60 backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="fixed top-0 right-0 bottom-0 w-full max-w-xs bg-white shadow-2xl flex flex-col">
-            <div className="h-20 px-5 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="fixed top-0 right-0 bottom-0 w-[min(86vw,320px)] sm:w-[340px] max-w-full bg-white shadow-2xl flex flex-col">
+            <div className="min-h-[64px] sm:h-20 px-4 sm:px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2.5">
               <Link
                 href="/"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2.5 min-w-0"
+                className="flex items-center gap-2.5 min-w-0 flex-1 py-1"
               >
                 <img
-                  src="/images/branding/dqrs-emblem.png"
+                  src={SITE_INFO.emblem}
                   alt="DQRS Emblem"
-                  width={36}
-                  height={36}
-                  className="w-9 h-9 object-contain shrink-0"
+                  width={552}
+                  height={1475}
+                  className="h-9 w-auto object-contain shrink-0"
                 />
                 <span className="min-w-0 flex flex-col">
                   <span className="font-display text-base font-extrabold tracking-tight text-[#0f1729] leading-none">
                     {SITE_INFO.shortName}
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-500 leading-tight mt-0.5 truncate">
+                  <span className="text-[10px] font-semibold text-slate-500 leading-[1.2] mt-0.5 break-words">
                     {SITE_INFO.fullName}
                   </span>
                 </span>
@@ -209,7 +209,7 @@ export function Header() {
 
             <nav
               aria-label="Mobile Menu Links"
-              className="flex-1 overflow-y-auto px-5 py-6 flex flex-col gap-1"
+              className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-1.5"
             >
               {MOBILE_NAV_LINKS.map((item) => {
                 const isActive =
@@ -221,7 +221,7 @@ export function Header() {
                     key={item.label}
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center justify-between px-3 py-3 rounded-lg text-sm font-bold uppercase tracking-wider transition-colors ${
+                    className={`min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] ${
                       isActive
                         ? "bg-amber-50 text-[#b45309]"
                         : "text-[#0f1729] hover:bg-slate-50"
@@ -229,28 +229,28 @@ export function Header() {
                   >
                     <span>{item.label}</span>
                     {item.externalArrow && (
-                      <ArrowUpRight className="w-4 h-4 text-[#e7b008]" aria-hidden="true" />
+                      <ArrowUpRight className="w-4 h-4 text-[#e7b008] shrink-0" aria-hidden="true" />
                     )}
                   </Link>
                 );
               })}
             </nav>
 
-            <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-3 text-xs">
+            <div className="px-4 sm:px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] border-t border-slate-200 bg-slate-50 space-y-1 text-xs">
               <a
                 href={`mailto:${SITE_INFO.email}`}
-                className="flex items-center gap-2 text-[#0f1729] font-medium hover:text-[#b45309]"
+                className="min-h-[44px] px-2 -mx-2 py-2.5 rounded-lg flex items-center gap-2.5 text-[#0f1729] font-medium hover:text-[#b45309] hover:bg-slate-100/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
               >
-                <Mail className="w-4 h-4 text-[#f59e0b]" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-[#f59e0b] shrink-0" aria-hidden="true" />
                 <span className="truncate">{SITE_INFO.email}</span>
               </a>
               <a
                 href={SITE_INFO.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-[#0f1729] font-medium hover:text-[#b45309]"
+                className="min-h-[44px] px-2 -mx-2 py-2.5 rounded-lg flex items-center gap-2.5 text-[#0f1729] font-medium hover:text-[#b45309] hover:bg-slate-100/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
               >
-                <Instagram className="w-4 h-4 text-[#f59e0b]" aria-hidden="true" />
+                <Instagram className="w-4 h-4 text-[#f59e0b] shrink-0" aria-hidden="true" />
                 <span>{SITE_INFO.instagramHandle}</span>
               </a>
             </div>

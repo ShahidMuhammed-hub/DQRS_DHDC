@@ -1,11 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BackToTop } from "@/components/BackToTop";
+import { FloatingDonationShortcut } from "@/components/FloatingDonationShortcut";
 
 export const metadata: Metadata = {
-  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
   title: {
     default: "DQRS — Department of Qur’an and Related Sciences",
     template: "%s | DQRS — DHDC",
@@ -19,8 +21,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const officialQrFilePath = path.join(
+    process.cwd(),
+    "public",
+    "images",
+    "donation",
+    "gpay-qr.png"
+  );
+  const hasOfficialQrImage = fs.existsSync(officialQrFilePath);
+
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -38,6 +49,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <BackToTop />
+        <FloatingDonationShortcut hasOfficialQrImage={hasOfficialQrImage} />
       </body>
     </html>
   );

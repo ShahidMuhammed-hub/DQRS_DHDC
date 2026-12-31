@@ -1,121 +1,435 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, X, Expand } from "lucide-react";
-import { GALLERY_ITEMS, GalleryItem } from "@/data/dqrs";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import {
+  GALLERY_ITEMS,
+  GALLERY_PROGRAMS,
+  type GalleryCategory,
+  type GalleryItem,
+} from "@/data/dqrs";
+
+export interface ResolvedGalleryProgram {
+  slug: string;
+  title: string;
+  category: GalleryCategory;
+  items: GalleryItem[];
+}
 
 interface GallerySectionProps {
+  programs?: ResolvedGalleryProgram[];
   items?: GalleryItem[];
-  showViewAllLink?: boolean;
+  activeProgramSlug?: string | null;
+  initialItemId?: string | null;
+}
+
+function getDefaultPrograms(items: GalleryItem[]): ResolvedGalleryProgram[] {
+  const itemsById = new Map(items.map((item) => [item.id, item]));
+  return GALLERY_PROGRAMS.map((program) => ({
+    slug: program.slug,
+    title: program.title,
+    category: program.category,
+    items: program.itemIds
+      .map((id) => itemsById.get(id))
+      .filter((item): item is GalleryItem => Boolean(item)),
+  })).filter((program) => program.items.length > 0);
+}
+
+function getAspectClass(item: GalleryItem, isWideHero = false): string {
+  if (isWideHero) {
+    return "aspect-[16/9] lg:aspect-[2/1]";
+  }
+  switch (item.aspectRatio) {
+    case "16/9":
+      return "aspect-[16/9]";
+    case "4/3":
+      return "aspect-[4/3]";
+    case "4/5":
+      return "aspect-[4/5]";
+    case "3/4":
+      return "aspect-[3/4]";
+    default:
+      return item.orientation === "portrait" ? "aspect-[3/4]" : "aspect-[4/3]";
+  }
 }
 
 export function GallerySection({
+  programs,
   items = GALLERY_ITEMS,
-  showViewAllLink = true,
+  activeProgramSlug = null,
+  initialItemId = null,
 }: GallerySectionProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const resolvedPrograms = useMemo(
+    () => programs ?? getDefaultPrograms(items),
+    [programs, items]
+  );
 
+  // Flattened visible photo list for seamless prev/next lightbox navigation
+  const allVisibleItems = useMemo(
+    () => resolvedPrograms.flatMap((program) => program.items),
+    [resolvedPrograms]
+  );
+
+  const itemIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    allVisibleItems.forEach((item, index) => {
+      map.set(item.id, index);
+    });
+    return map;
+  }, [allVisibleItems]);
+
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [highlightedProgramSlug, setHighlightedProgramSlug] = useState<
+    string | null
+  >(null);
+  const [highlightedItemId, setHighlightedItemId] = useState<string | null>(
+    null
+  );
+
+  const handledProgramSlugRef = useRef<string | null>(null);
+  const handledItemIdRef = useRef<string | null>(null);
+  const programSectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const photoButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lastOpenedIdRef = useRef<string | null>(null);
+
+  // Programme deep-link (?program=<slug>): scroll to programme section without auto-opening lightbox
+  useEffect(() => {
+    if (!activeProgramSlug) {
+      handledProgramSlugRef.current = null;
+      return;
+    }
+    if (handledProgramSlugRef.current === activeProgramSlug) return;
+
+    const targetProgram = resolvedPrograms.find(
+      (program) => program.slug === activeProgramSlug
+    );
+    if (!targetProgram) return;
+
+    handledProgramSlugRef.current = activeProgramSlug;
+    setHighlightedProgramSlug(activeProgramSlug);
+
+    const sectionEl = programSectionRefs.current[activeProgramSlug];
+    if (sectionEl) {
+      sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [activeProgramSlug, resolvedPrograms]);
+
+  // Backward-compatible item deep-link (?item=<id>) when ?program= is not provided
+  useEffect(() => {
+    if (activeProgramSlug || !initialItemId) {
+      handledItemIdRef.current = null;
+      return;
+    }
+    if (handledItemIdRef.current === initialItemId) return;
+
+    const matchIndex = itemIndexMap.get(initialItemId);
+    if (matchIndex === undefined) return;
+
+    handledItemIdRef.current = initialItemId;
+    setHighlightedItemId(initialItemId);
+    lastOpenedIdRef.current = initialItemId;
+
+    const targetButton = photoButtonRefs.current[initialItemId];
+    if (targetButton) {
+      targetButton.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    setActiveIndex(matchIndex);
+  }, [activeProgramSlug, initialItemId, itemIndexMap]);
+
+  // Keep activeIndex valid if filters change
+  useEffect(() => {
+    if (activeIndex !== null && activeIndex >= allVisibleItems.length) {
+      setActiveIndex(null);
+    }
+  }, [activeIndex, allVisibleItems.length]);
+
+  // Keyboard & scroll-lock handling for Lightbox
   useEffect(() => {
     if (activeIndex === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setActiveIndex(null);
-      if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft" && allVisibleItems.length > 1) {
         setActiveIndex((prev) =>
-          prev === null ? null : (prev - 1 + items.length) % items.length
+          prev === null
+            ? null
+            : (prev - 1 + allVisibleItems.length) % allVisibleItems.length
         );
       }
-      if (e.key === "ArrowRight") {
+      if (e.key === "ArrowRight" && allVisibleItems.length > 1) {
         setActiveIndex((prev) =>
-          prev === null ? null : (prev + 1) % items.length
+          prev === null ? null : (prev + 1) % allVisibleItems.length
         );
       }
     };
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [activeIndex, items.length]);
+  }, [activeIndex, allVisibleItems.length]);
 
-  const activeItem = activeIndex !== null ? items[activeIndex] : null;
+  const handleOpenLightbox = (itemId: string, index: number) => {
+    lastOpenedIdRef.current = itemId;
+    setActiveIndex(index);
+  };
+
+  const handleCloseLightbox = () => {
+    setActiveIndex(null);
+    if (lastOpenedIdRef.current) {
+      const btn = photoButtonRefs.current[lastOpenedIdRef.current];
+      window.setTimeout(() => btn?.focus(), 0);
+    }
+  };
+
+  const activeItem =
+    activeIndex !== null ? allVisibleItems[activeIndex] ?? null : null;
 
   return (
-    <section id="gallery" className="bg-white py-20 lg:py-28">
+    <div id="gallery" className="bg-white py-10 sm:py-14 lg:py-16">
       <div className="max-w-site mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div className="max-w-2xl space-y-3">
-            <span className="inline-block rounded-full bg-[#0f1729]/5 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#0f1729]">
-              MOMENTS &amp; MEMORIES
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0f1729]">
-              Life at <span className="gold-text-gradient">DQRS.</span>
-            </h2>
-            <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-              A visual record of departmental learning, academic programmes,
-              conferences, competitions, student activities and scholarly
-              gatherings.
-            </p>
-          </div>
-
-          {showViewAllLink && (
-            <Link
-              href="/gallery"
-              className="group inline-flex items-center gap-2 self-start md:self-auto text-sm font-bold text-[#0f1729] hover:text-[#b45309] transition-colors"
-            >
-              <span>Open Full Visual Archive</span>
-              <ArrowRight
-                className="w-4 h-4 text-[#e7b008] transition-transform group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
-          )}
-        </div>
-
-        {/* COR-02: Orientation-matched asymmetric 7/5 editorial grid (landscape in col-span-7, portrait in col-span-5 with natural aspect ratios & top focal crop) */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6">
-          {items.map((item) => {
-            const isPortrait = item.orientation === "portrait";
-            const spanClass = isPortrait ? "md:col-span-5" : "md:col-span-7";
-            const aspectClass = isPortrait
-              ? "aspect-[4/5] md:aspect-auto md:h-[400px] lg:h-[440px]"
-              : "aspect-[4/3] md:aspect-auto md:h-[400px] lg:h-[440px]";
+        <div className="divide-y divide-slate-200/80">
+          {resolvedPrograms.map((program) => {
+            const isHighlightedProgram =
+              highlightedProgramSlug === program.slug;
+            const isSinglePhoto = program.items.length === 1;
 
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveIndex(items.findIndex((x) => x.id === item.id))}
-                aria-label={`Open ${item.title} in image viewer`}
-                className={`group relative ${spanClass} ${aspectClass} rounded-2xl overflow-hidden bg-slate-900 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] focus-visible:ring-offset-2`}
+              <section
+                key={program.slug}
+                id={`program-${program.slug}`}
+                ref={(el) => {
+                  programSectionRefs.current[program.slug] = el;
+                }}
+                aria-labelledby={`program-heading-${program.slug}`}
+                className="scroll-mt-28 py-12 sm:py-16 first:pt-2 last:pb-4"
               >
-                <img
-                  src={item.image}
-                  alt={item.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className={`w-full h-full object-cover ${item.objectPosition} transition-transform duration-500 group-hover:scale-105`}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#020617]/85 via-[#020617]/20 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
-                <div className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/15 backdrop-blur-md text-white inline-flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Expand className="w-4 h-4" aria-hidden="true" />
+                {/* Programme Section Heading */}
+                <div
+                  className={`mb-7 sm:mb-9 transition-colors ${
+                    isHighlightedProgram
+                      ? "pl-4 border-l-2 border-[#e7b008]"
+                      : ""
+                  }`}
+                >
+                  <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-[#b45309]">
+                    {program.category}
+                  </p>
+                  <h2
+                    id={`program-heading-${program.slug}`}
+                    className="font-display text-2xl sm:text-3xl lg:text-[2rem] font-extrabold tracking-tight text-[#0f1729] mt-1.5"
+                  >
+                    {program.title}
+                  </h2>
                 </div>
-                <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6">
-                  <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#f59e0b]">
-                    {item.category}
-                  </span>
-                  <h3 className="font-display text-lg sm:text-xl font-bold text-white mt-0.5">
-                    {item.title}
-                  </h3>
-                </div>
-              </button>
+
+                {/* Editorial Photograph Layout */}
+                {isSinglePhoto ? (
+                  (() => {
+                    const item = program.items[0];
+                    const globalIndex = itemIndexMap.get(item.id) ?? 0;
+                    const isWideFeature = item.aspectRatio === "16/9";
+                    const isPortrait = item.orientation === "portrait";
+                    const isHighlightedItem = highlightedItemId === item.id;
+
+                    if (isWideFeature) {
+                      return (
+                        <figure className="w-full">
+                          <button
+                            id={`gallery-item-${item.id}`}
+                            ref={(el) => {
+                              photoButtonRefs.current[item.id] = el;
+                            }}
+                            type="button"
+                            onClick={() =>
+                              handleOpenLightbox(item.id, globalIndex)
+                            }
+                            aria-label={`Open ${item.title} photograph in lightbox`}
+                            className={`group relative block w-full ${getAspectClass(
+                              item,
+                              true
+                            )} rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-sm hover:shadow-md transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e7b008] focus-visible:ring-offset-2 ${
+                              isHighlightedItem
+                                ? "ring-2 ring-[#e7b008] ring-offset-4"
+                                : ""
+                            }`}
+                          >
+                            <img
+                              src={item.image}
+                              alt={item.alt}
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-full h-full object-cover ${item.objectPosition} transition-transform duration-500 ease-out group-hover:scale-[1.02]`}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#0f1729]/75 backdrop-blur-sm text-white inline-flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                            >
+                              <Expand className="w-4 h-4" />
+                            </span>
+                          </button>
+                          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            {item.caption && (
+                              <figcaption className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+                                {item.caption}
+                              </figcaption>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOpenLightbox(item.id, globalIndex)
+                              }
+                              className="inline-flex items-center gap-2 self-start sm:self-auto text-xs font-bold uppercase tracking-[0.12em] text-[#0f1729] hover:text-[#b45309] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e7b008] rounded"
+                            >
+                              <Expand className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>View Photograph</span>
+                            </button>
+                          </div>
+                        </figure>
+                      );
+                    }
+
+                    return (
+                      <figure className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-end">
+                        <div
+                          className={
+                            isPortrait
+                              ? "md:col-span-7 lg:col-span-6"
+                              : "md:col-span-8 lg:col-span-8"
+                          }
+                        >
+                          <button
+                            id={`gallery-item-${item.id}`}
+                            ref={(el) => {
+                              photoButtonRefs.current[item.id] = el;
+                            }}
+                            type="button"
+                            onClick={() =>
+                              handleOpenLightbox(item.id, globalIndex)
+                            }
+                            aria-label={`Open ${item.title} photograph in lightbox`}
+                            className={`group relative block w-full ${getAspectClass(
+                              item
+                            )} rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-sm hover:shadow-md transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e7b008] focus-visible:ring-offset-2 ${
+                              isHighlightedItem
+                                ? "ring-2 ring-[#e7b008] ring-offset-4"
+                                : ""
+                            }`}
+                          >
+                            <img
+                              src={item.image}
+                              alt={item.alt}
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-full h-full object-cover ${item.objectPosition} transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#0f1729]/75 backdrop-blur-sm text-white inline-flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                            >
+                              <Expand className="w-4 h-4" />
+                            </span>
+                          </button>
+                        </div>
+
+                        <div
+                          className={
+                            isPortrait
+                              ? "md:col-span-5 lg:col-span-6 pb-1"
+                              : "md:col-span-4 lg:col-span-4 pb-1"
+                          }
+                        >
+                          <div className="max-w-md border-t border-slate-200/80 pt-4 sm:pt-5 space-y-4">
+                            {item.caption && (
+                              <figcaption className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                                {item.caption}
+                              </figcaption>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOpenLightbox(item.id, globalIndex)
+                              }
+                              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#0f1729] hover:text-[#b45309] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e7b008] rounded"
+                            >
+                              <Expand className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>View Photograph</span>
+                            </button>
+                          </div>
+                        </div>
+                      </figure>
+                    );
+                  })()
+                ) : (
+                  /* Multi-photograph programme: balanced 2-column editorial grid (optional full-width lead for 3+ with landscape hero) */
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                    {program.items.map((item, idx) => {
+                      const globalIndex = itemIndexMap.get(item.id) ?? 0;
+                      const isFeaturedLead =
+                        program.items.length >= 3 &&
+                        idx === 0 &&
+                        item.orientation === "landscape";
+                      const aspectClass = isFeaturedLead
+                        ? "aspect-[16/9]"
+                        : getAspectClass(item);
+                      const isHighlightedItem = highlightedItemId === item.id;
+
+                      return (
+                        <figure
+                          key={item.id}
+                          className={isFeaturedLead ? "md:col-span-2" : ""}
+                        >
+                          <button
+                            id={`gallery-item-${item.id}`}
+                            ref={(el) => {
+                              photoButtonRefs.current[item.id] = el;
+                            }}
+                            type="button"
+                            onClick={() =>
+                              handleOpenLightbox(item.id, globalIndex)
+                            }
+                            aria-label={`Open ${item.title} photograph in lightbox`}
+                            className={`group relative block w-full ${aspectClass} rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-sm hover:shadow-md transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e7b008] focus-visible:ring-offset-2 ${
+                              isHighlightedItem
+                                ? "ring-2 ring-[#e7b008] ring-offset-4"
+                                : ""
+                            }`}
+                          >
+                            <img
+                              src={item.image}
+                              alt={item.alt}
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-full h-full object-cover ${item.objectPosition} transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#0f1729]/75 backdrop-blur-sm text-white inline-flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                            >
+                              <Expand className="w-4 h-4" />
+                            </span>
+                          </button>
+                          {item.caption && (
+                            <figcaption className="mt-3 text-sm text-slate-600 leading-relaxed max-w-2xl">
+                              {item.caption}
+                            </figcaption>
+                          )}
+                        </figure>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             );
           })}
         </div>
       </div>
 
-      {/* Accessible Lightbox Modal (z-[100]) */}
+      {/* Existing Accessible Lightbox Modal (z-[100]) */}
       {activeItem && activeIndex !== null && (
         <div
           role="dialog"
@@ -123,16 +437,18 @@ export function GallerySection({
           aria-label={`Image viewer: ${activeItem.title}`}
           className="fixed inset-0 z-[100] bg-[#020617]/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 lg:p-8"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveIndex(null);
+            if (e.target === e.currentTarget) handleCloseLightbox();
           }}
         >
           <div className="max-w-site mx-auto w-full flex items-center justify-between text-white">
             <span className="text-xs font-bold uppercase tracking-widest text-slate-300">
-              {activeIndex + 1} / {items.length} · {activeItem.category}
+              {activeIndex + 1} / {allVisibleItems.length} ·{" "}
+              {activeItem.category}
             </span>
             <button
+              ref={closeButtonRef}
               type="button"
-              onClick={() => setActiveIndex(null)}
+              onClick={handleCloseLightbox}
               aria-label="Close image viewer"
               className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
             >
@@ -141,16 +457,21 @@ export function GallerySection({
           </div>
 
           <div className="relative flex-1 flex items-center justify-center my-4 min-h-0">
-            <button
-              type="button"
-              onClick={() =>
-                setActiveIndex((activeIndex - 1 + items.length) % items.length)
-              }
-              aria-label="Previous gallery image"
-              className="absolute left-0 sm:left-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
-            >
-              <ChevronLeft className="w-6 h-6" aria-hidden="true" />
-            </button>
+            {allVisibleItems.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveIndex(
+                    (activeIndex - 1 + allVisibleItems.length) %
+                      allVisibleItems.length
+                  )
+                }
+                aria-label="Previous gallery image"
+                className="absolute left-0 sm:left-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
+              >
+                <ChevronLeft className="w-6 h-6" aria-hidden="true" />
+              </button>
+            )}
 
             <img
               src={activeItem.image}
@@ -158,14 +479,18 @@ export function GallerySection({
               className="max-h-[70vh] max-w-[85vw] object-contain rounded-xl shadow-2xl"
             />
 
-            <button
-              type="button"
-              onClick={() => setActiveIndex((activeIndex + 1) % items.length)}
-              aria-label="Next gallery image"
-              className="absolute right-0 sm:right-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
-            >
-              <ChevronRight className="w-6 h-6" aria-hidden="true" />
-            </button>
+            {allVisibleItems.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveIndex((activeIndex + 1) % allVisibleItems.length)
+                }
+                aria-label="Next gallery image"
+                className="absolute right-0 sm:right-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
+              >
+                <ChevronRight className="w-6 h-6" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="max-w-2xl mx-auto text-center space-y-1">
@@ -176,6 +501,6 @@ export function GallerySection({
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

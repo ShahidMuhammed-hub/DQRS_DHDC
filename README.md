@@ -9,7 +9,19 @@ Built from scratch in a clean Next.js App Router + TypeScript + Tailwind CSS arc
 ## Setup & Run Instructions
 
 ### Prerequisites
-- Node.js `18.17+` (verified on Node `v18.20.4`, npm `9.2.0`)
+- Node.js `20.9+`
+
+### Environment
+The site runs without secrets or API keys. To override the defaults locally,
+copy `.env.example` to `.env.development.local` in the project root and restart Next.js.
+
+- `SITE_URL` sets the base for relative metadata URLs. In production, use the
+  final HTTPS origin (for example, `https://dqrs.dhdc.in`) once confirmed.
+- `NEXT_PUBLIC_CONTACT_EMAIL` is the published contact address for email links.
+  Anyone can read this value in the browser.
+
+Set production values in the hosting project's environment settings before
+building. Redeploy after changes. Configure the custom domain and DNS separately.
 
 ### Development Server
 ```bash

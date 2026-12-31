@@ -5,12 +5,15 @@ export const SITE_INFO = {
   locationShort: "Manoor, Edappal, Kerala, India",
   universityAffiliation: "Darul Huda Islamic University, Chemmad",
   tagline: "QUR’AN • KNOWLEDGE • RESEARCH",
-  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "qurandepartmentdhdc@gmail.com",
+  email: "qurandepartmentdhdc@gmail.com",
   instagramHandle: "@deptquran_dhdc",
   instagramUrl: "https://www.instagram.com/deptquran_dhdc/",
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Darul+Hidaya+Da%27wa+College+Manoor+Edappal+Kerala",
   academicYear: "2026–27",
+  emblem: "/images/branding/dqrs-emblem-gold.webp",
+  emblemAlt:
+    "Official Emblem of the Department of Qur’an and Related Sciences (DQRS)",
 };
 
 export const IDENTITY_STATEMENTS = {
@@ -32,12 +35,16 @@ export const VISION_MISSION = {
     headingPrefix: "Rooted in",
     headingHighlight: "Revelation.",
     text: "To emerge as a distinguished centre of Qur’anic learning and research, fostering a deeper understanding of divine revelation while contributing meaningfully to contemporary intellectual, educational and social discourses.",
+    mobileText:
+      "A distinguished centre of Qur’anic learning and research, connecting divine revelation with contemporary thought and education.",
   },
   mission: {
     eyebrow: "OUR MISSION",
     headingPrefix: "Knowledge with",
     headingHighlight: "purpose.",
     text: "To promote comprehensive Qur’anic education, nurture competent researchers and educators, preserve classical Islamic intellectual heritage, and explore the relevance of Qur’anic teachings to contemporary challenges through academic excellence, research, innovation and community engagement.",
+    mobileText:
+      "To advance Qur’anic education, nurture researchers and educators, preserve classical heritage, and engage contemporary questions with scholarly rigour.",
   },
 };
 
@@ -243,6 +250,8 @@ export const FEATURED_RESEARCH = [
     subtitle: "Regional Interpretative Heritage",
     description:
       "A significant Malayalam Qur’anic tafsir associated with the department’s academic and heritage interests. Its study contributes to documenting regional Qur’anic interpretative traditions.",
+    mobileDescription:
+      "A landmark Malayalam Qur’anic tafsir closely linked to DQRS’s work in documenting regional interpretative scholarship.",
   },
 ];
 
@@ -394,6 +403,37 @@ export const ONGOING_INSTITUTIONAL_IMPACT = [
   },
 ];
 
+export interface AcademicLeader {
+  id: string;
+  designation: string;
+  name?: string;
+  image?: string;
+  alt?: string;
+  placeholderText?: string;
+  isFeatured?: boolean;
+}
+
+export const ACADEMIC_LEADERSHIP: AcademicLeader[] = [
+  {
+    id: "principal",
+    designation: "PRINCIPAL",
+    placeholderText: "Profile to be announced.",
+  },
+  {
+    id: "head-of-department",
+    designation: "HEAD OF DEPARTMENT",
+    name: "Hafiz Sabeeh Hudawi Neerolpalam",
+    image: "/images/leadership/MEET-OUR-HOD.png",
+    alt: "Portrait of Hafiz Sabeeh Hudawi Neerolpalam, Head of Department, DQRS",
+    isFeatured: true,
+  },
+  {
+    id: "vice-principal",
+    designation: "VICE PRINCIPAL",
+    placeholderText: "Profile to be announced.",
+  },
+];
+
 export interface CommitteeMember {
   id: string;
   name: string;
@@ -480,11 +520,14 @@ export interface EventItem {
   label: string;
   title: string;
   description: string;
+  mobileDescription?: string;
   dateNote: string;
   category: "symposium" | "session" | "gathering";
   image: string;
   alt: string;
   isPoster: boolean;
+  galleryProgramSlug?: string;
+  galleryItemIds?: string[];
 }
 
 export const FEATURED_EVENTS: EventItem[] = [
@@ -494,6 +537,8 @@ export const FEATURED_EVENTS: EventItem[] = [
     title: "International Symposium on Contemporary Qur’anic Studies",
     description:
       "A departmental academic gathering focused on contemporary questions and scholarly engagement in Qur’anic studies.",
+    mobileDescription:
+      "Departmental symposium examining contemporary questions in Qur’anic studies.",
     dateNote: "Academic Symposium",
     category: "symposium",
     image: "/images/events/international-symposium-quranic-studies.webp",
@@ -506,6 +551,8 @@ export const FEATURED_EVENTS: EventItem[] = [
     title: "Rihlatul Qari",
     description:
       "An interactive session with Qari Ismail Hudawi Ezhur, exploring Qur’anic recitation, teaching traditions and scholarly experience. The supplied poster lists 15 October 2026.",
+    mobileDescription:
+      "Interactive session with Qari Ismail Hudawi Ezhur on Qur’anic recitation and teaching traditions.",
     dateNote: "Poster date: 15 October 2026",
     category: "session",
     image: "/images/events/rihlatul-qari-interactive-session.webp",
@@ -518,11 +565,15 @@ export const FEATURED_EVENTS: EventItem[] = [
     title: "Inaugural Ceremony",
     description:
       "A visual record of an academic gathering featuring the participation of a senior scholar at Darul Hidaya Da’wa College.",
+    mobileDescription:
+      "Departmental inaugural gathering with a senior scholar at Darul Hidaya Da’wa College.",
     dateNote: "Departmental Gathering",
     category: "gathering",
     image: "/images/events/inaugural-ceremony-elder-scholar.webp",
     alt: "Elder scholar speaking at an inaugural ceremony",
     isPoster: false,
+    galleryProgramSlug: "inaugural-gathering",
+    galleryItemIds: ["inaugural-gathering"],
   },
 ];
 
@@ -561,18 +612,28 @@ export type GalleryCategory = (typeof GALLERY_CATEGORY_TAXONOMY)[number];
 
 export interface GalleryItem {
   id: string;
+  programSlug: string;
   title: string;
   category: GalleryCategory;
   caption: string;
   image: string;
   alt: string;
   orientation: "landscape" | "portrait";
+  aspectRatio?: "4/3" | "16/9" | "3/4" | "4/5";
   objectPosition: string;
+}
+
+export interface GalleryProgram {
+  slug: string;
+  title: string;
+  category: GalleryCategory;
+  itemIds: string[];
 }
 
 export const GALLERY_ITEMS: GalleryItem[] = [
   {
     id: "inaugural-gathering",
+    programSlug: "inaugural-gathering",
     title: "Inaugural Academic Gathering",
     category: "Conferences and Seminars",
     caption:
@@ -580,10 +641,12 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     image: "/images/events/inaugural-ceremony-elder-scholar.webp",
     alt: "Elder scholar speaking at an inaugural ceremony",
     orientation: "landscape",
+    aspectRatio: "4/3",
     objectPosition: "object-[center_20%]",
   },
   {
     id: "quranic-lecture",
+    programSlug: "quranic-lecture",
     title: "Departmental Qur’anic Lecture",
     category: "Academic Events",
     caption:
@@ -591,10 +654,12 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     image: "/images/gallery/quranic-lecture.webp",
     alt: "Qur’anic lecture and academic presentation",
     orientation: "portrait",
+    aspectRatio: "3/4",
     objectPosition: "object-top",
   },
   {
     id: "recitation-festival",
+    programSlug: "recitation-festival",
     title: "Qur’anic Recitation Festival",
     category: "Qur’anic Competitions",
     caption:
@@ -602,10 +667,12 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     image: "/images/gallery/quran-recitation-festival.webp",
     alt: "Qur’anic recitation festival and student performances",
     orientation: "portrait",
+    aspectRatio: "4/5",
     objectPosition: "object-[center_18%]",
   },
   {
     id: "degree-block",
+    programSlug: "degree-block",
     title: "Siyyid Muhammadali Degree Block",
     category: "Campus",
     caption:
@@ -613,7 +680,35 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     image: "/images/campus/siyyid-muhammadali-degree-block.webp",
     alt: "Siyyid Muhammadali Degree Block at Darul Hidaya Da’wa College",
     orientation: "landscape",
+    aspectRatio: "16/9",
     objectPosition: "object-center",
+  },
+];
+
+export const GALLERY_PROGRAMS: GalleryProgram[] = [
+  {
+    slug: "inaugural-gathering",
+    title: "Inaugural Academic Gathering",
+    category: "Conferences and Seminars",
+    itemIds: ["inaugural-gathering"],
+  },
+  {
+    slug: "quranic-lecture",
+    title: "Departmental Qur’anic Lecture",
+    category: "Academic Events",
+    itemIds: ["quranic-lecture"],
+  },
+  {
+    slug: "recitation-festival",
+    title: "Qur’anic Recitation Festival",
+    category: "Qur’anic Competitions",
+    itemIds: ["recitation-festival"],
+  },
+  {
+    slug: "degree-block",
+    title: "Siyyid Muhammadali Degree Block",
+    category: "Campus",
+    itemIds: ["degree-block"],
   },
 ];
 
@@ -623,7 +718,7 @@ export interface NavLinkItem {
   externalArrow?: boolean;
 }
 
-// COR-03: concise desktop navigation links, fitting cleanly from 1024px+
+// Primary desktop navigation links (fitting cleanly from 1024px+)
 export const NAV_LINKS: NavLinkItem[] = [
   { label: "HOME", href: "/" },
   { label: "ABOUT", href: "/about" },
